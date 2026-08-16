@@ -1,5 +1,8 @@
 import { pool } from '../db.js';
 
+// ClickModel handles persisting individual click events and producing the
+// daily series used by the UI. Click events are stored in `clicks` and
+// can be queried for reporting over the last 7 days.
 export const ClickModel = {
   async create(linkId, referrer) {
     await pool.query(`INSERT INTO clicks (link_id, referrer) VALUES ($1, $2)`, [
@@ -8,8 +11,8 @@ export const ClickModel = {
     ]);
   },
 
-  // Clicks per day, last 7 days, bucketed in UTC. Returns a map of
-  // 'YYYY-MM-DD' -> count for days that had at least one click.
+  // Returns a map of 'YYYY-MM-DD' -> count for clicks in the trailing 7 days
+  // (UTC buckets). Only days with at least one click appear in the result.
   async dailyCountsLast7Days(linkId) {
     const result = await pool.query(
       `SELECT to_char(date_trunc('day', clicked_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS day,
@@ -25,7 +28,9 @@ export const ClickModel = {
   },
 };
 
-// Zero-fills the trailing 7 UTC days (including today) from a day->count map.
+// `buildLast7DaySeries` zero-fills the last 7 UTC days (including today)
+// and returns an ordered `dailyCounts` array plus the `total` sum. The UI
+// relies on consistent ordering and zero-filling for charting.
 export function buildLast7DaySeries(countsByDay) {
   const dailyCounts = [];
   for (let i = 6; i >= 0; i--) {

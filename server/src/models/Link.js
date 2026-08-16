@@ -1,12 +1,15 @@
 import { pool } from '../db.js';
 
-// Row shape -> the shape the rest of the app works with.
+// Model helpers for `links` table.
+// - `serialize` converts DB rows to the API shape used by the client.
+// - `registerClickIfAllowed` performs an atomic, race-safe increment while
+//   enforcing `click_cap` and `disabled` checks in a single UPDATE ... RETURNING.
 export function serialize(row) {
   const status = row.disabled
     ? 'disabled'
     : row.click_cap != null && row.click_count >= row.click_cap
-    ? 'capped'
-    : 'active';
+      ? 'capped'
+      : 'active';
   return {
     id: row.id,
     slug: row.slug,

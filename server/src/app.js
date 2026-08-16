@@ -3,6 +3,11 @@ import cors from 'cors';
 import linksRoutes from './routes/links.js';
 import redirectRoutes from './routes/redirect.js';
 
+// Creates and configures the Express app. Kept minimal so tests can mount
+// the app directly if needed. Routes:
+// - GET /health
+// - /api/links -> links API (create/list/get/patch/delete)
+// - /r -> redirect endpoint for short links
 export function createApp() {
   const app = express();
   app.use(cors());

@@ -1,6 +1,8 @@
 // Populates the database with a handful of realistic links and backdated
-// clicks, so the list/detail views, search, pagination, and the 7-day chart
-// all have something to show. Safe to re-run — it wipes existing data first.
+// clicks so the UI has realistic sample data for list/detail views, search,
+// pagination, and the 7-day chart. Safe to re-run — the script wipes
+// existing `clicks` and `links` rows first and resets the SERIAL sequences
+// so IDs are predictable across runs. This script targets Postgres.
 import { pool } from './db.js';
 
 const LINKS = [
@@ -71,6 +73,8 @@ async function main() {
   await pool.query('DELETE FROM clicks');
   await pool.query('DELETE FROM links');
   // Reset auto-increment ids so ids are predictable across re-runs.
+  // The sequence names (links_id_seq / clicks_id_seq) match Postgres SERIAL
+  // defaults; if you change the DB or column types, update these accordingly.
   await pool.query('ALTER SEQUENCE links_id_seq RESTART WITH 1');
   await pool.query('ALTER SEQUENCE clicks_id_seq RESTART WITH 1');
 

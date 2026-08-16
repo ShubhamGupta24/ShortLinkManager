@@ -1,6 +1,9 @@
 import dotenv from 'dotenv';
 import { createApp } from './app.js';
 
+// Entrypoint: config -> create app -> listen
+// The optional AI summary endpoint (below) uses `OPENROUTER_API_KEY` if set.
+// The app is intentionally minimal so it can be mounted in tests via `createApp()`.
 dotenv.config();
 
 const PORT = process.env.PORT || 3001;
@@ -11,6 +14,12 @@ app.listen(PORT, () => {
 });
 
 // ---------- AI summary (optional bonus feature) ----------
+// This endpoint duplicates the helper in `src/ai.js` for quick testing in the
+// demo. It calls OpenRouter only when `OPENROUTER_API_KEY` is present and
+// falls back to a canned message otherwise. Keep this endpoint optional so
+// the app works without third-party credentials.
+import { pool } from './db.js';
+
 app.get('/api/links/:id/summary', async (req, res) => {
   try {
     const linkRes = await pool.query('SELECT * FROM links WHERE id = $1', [req.params.id]);

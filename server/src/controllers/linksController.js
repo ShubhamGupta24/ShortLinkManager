@@ -3,10 +3,14 @@ import { ClickModel, buildLast7DaySeries } from '../models/Click.js';
 import { randomSlug, isValidSlug, isValidUrl } from '../slug.js';
 import { summarizeClicks } from '../ai.js';
 
+// Controller for link management API: create, list, get, update (disable),
+// and delete. Validation is performed here and the controller translates
+// model rows to the API `serialize` shape.
 export const LinksController = {
   async create(req, res) {
     const { destinationUrl, slug, cap } = req.body ?? {};
 
+    // Validate inputs early; return clear 4xx errors for client mistakes.
     if (!isValidUrl(destinationUrl)) {
       return res.status(400).json({ error: 'destinationUrl must be a valid http(s) URL' });
     }
@@ -91,6 +95,7 @@ export const LinksController = {
       const countsByDay = await ClickModel.dailyCountsLast7Days(id);
       const { dailyCounts, total } = buildLast7DaySeries(countsByDay);
 
+      // Optional AI-generated summary; falls back to a canned message.
       const aiSummary = await summarizeClicks({
         slug: row.slug,
         destinationUrl: row.destination_url,

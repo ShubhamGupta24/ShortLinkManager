@@ -1,3 +1,10 @@
+// Migration script: creates the minimal schema required by the app.
+// Run with: `node src/migrate.js` (package script: `npm run migrate`).
+//
+// Schema notes:
+// - `links` stores short-link metadata and a denormalized `click_count`.
+// - `clicks` stores individual click events with timestamps and optional referrers.
+// - Indexes are created to speed lookups by `link_id`, `clicked_at`, and `slug`.
 import { pool } from './db.js';
 
 const sql = `
