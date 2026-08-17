@@ -14,12 +14,25 @@ We denormalize `click_count` on the `links` row and use an atomic transactional 
 ## Anything unfinished
 
 - Runtime verification of the seed/migration on your local environment (I inspected the scripts but did not run them here).  
-- End-to-end automated tests for redirects, cap races, and pagination are not present — I generated manual curl test inputs you can run.  
-- The AI summary feature is implemented to call OpenRouter when `OPENROUTER_API_KEY` is provided; no key is required and the code falls back to a canned message, but optional integration/testing remains.
+- End-to-end automated tests for redirects, cap races, and pagination are not present — I generated manual curl test inputs you can run.
 
-## How AI was used
+## AI Models & Integration
 
-- I used the assistant to review and summarize the code (controllers, models, migrate, seed), to generate conservative API test inputs and curl commands, and to draft this `DECISIONS.md` content.  
+The AI summary feature uses OpenRouter's free-tier LLM candidates with a resilient fallback strategy:
+
+**Candidate models (in order of preference):**
+1. `openai/gpt-oss-20b:free`
+2. `nvidia/nemotron-3-super-120b-a12b:free`
+3. `google/gemma-4-31b-it:free`
+4. `nvidia/nemotron-3-ultra-550b-a55b:free`
+
+**Resilience design:** OpenRouter's free-tier lineup changes without notice (models are delisted or moved to paid). Rather than hardcode a single model, we iterate the candidate list and use the first one that responds successfully. This gracefully handles provider churn and transient rate-limits (429s trigger a 2s retry per candidate before moving to the next). If all candidates fail, the app falls back to a canned summary — the feature is always optional and never breaks the app.
+
+**Usage:** Invoked by `summarizeClicks()` when `OPENROUTER_API_KEY` is set. Generates 1–2 sentence summaries of 7-day click counts. Timeout: 10s per request.
+
+## How AI was used in development
+
+- Used the assistant to review and summarize the code (controllers, models, migrate, seed), to generate conservative API test inputs and curl commands, and to draft this `DECISIONS.md` content.  
 - AI helped identify the atomic-update pattern for caps and suggested tradeoffs (Redis/streams) to consider for scaling.
 
 If you want, I can run the migrations + seed and execute a few of the curl tests against your local server and report the outputs.
